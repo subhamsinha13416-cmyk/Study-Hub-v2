@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Hub AI v2.0 - Subham Sinha</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .spinner { border-top-color: #4f46e5; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-12">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+        <div class="bg-indigo-600 p-8 text-center">
+            <h1 class="text-4xl font-extrabold text-white tracking-tight">Study Hub AI v2.0</h1>
+            <p class="text-indigo-100 mt-2 font-medium">Advanced Learning Assistant for JEE & Tutoring</p>
+        </div>
+
+        <div class="p-8 space-y-8">
+            <div>
+                <label class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wider">Topic or Question:</label>
+                <textarea id="topicInput" rows="4" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none transition resize-none" placeholder="e.g., Explain the logic of complex numbers for JEE Advanced..."></textarea>
+            </div>
+
+            <div class="relative group">
+                <label class="flex flex-col items-center justify-center w-full h-40 border-2 border-indigo-200 border-dashed rounded-2xl cursor-pointer bg-indigo-50 hover:bg-indigo-100 transition-all">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <svg class="w-10 h-10 mb-3 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <p class="mb-2 text-sm text-slate-700"><span class="font-bold">Upload Study Material</span></p>
+                        <p class="text-xs text-slate-500">Attach Images or PDFs for Analysis</p>
+                    </div>
+                    <input type="file" id="fileInput" class="hidden" accept="image/*,application/pdf" />
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button onclick="handleAI('plan')" class="py-4 bg-indigo-600 text-white font-bold rounded-2xl hover:bg-indigo-700 active:scale-95 transition shadow-lg shadow-indigo-200">Study Plan</button>
+                <button onclick="handleAI('summary')" class="py-4 bg-emerald-600 text-white font-bold rounded-2xl hover:bg-emerald-700 active:scale-95 transition shadow-lg shadow-emerald-200">Quick Summary</button>
+                <button onclick="handleAI('mistakes')" class="py-4 bg-amber-500 text-white font-bold rounded-2xl hover:bg-amber-600 active:scale-95 transition shadow-lg shadow-amber-200">Avoid Mistakes</button>
+            </div>
+
+            <div id="resultContainer" class="hidden mt-8 p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                <div id="loader" class="hidden flex flex-col items-center py-10">
+                    <div class="spinner w-10 h-10 border-4 border-slate-200 rounded-full"></div>
+                    <p class="mt-4 text-slate-500 font-semibold animate-pulse">AI is analyzing your request...</p>
+                </div>
+                <div id="aiOutput" class="text-slate-800 leading-relaxed whitespace-pre-wrap text-lg"></div>
+            </div>
+        </div>
+
+        <footer class="bg-slate-100 p-6 text-center">
+            <p class="text-slate-500 font-bold">Created by Subham Sinha &copy; 2026</p>
+            <p class="text-xs text-slate-400 mt-1 uppercase tracking-widest">Patna Science College | Physics Dept</p>
+        </footer>
+    </div>
+
+    <script>
+        // Integrated API Key from Mar 5, 2026 screenshot
+        const KEY = "AIzaSyBajC-LuQoc0mInuvdEm30DM7wEohuAxpc";
+        const URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${KEY}`;
+
+        async function fileToData(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve({
+                    inlineData: { data: reader.result.split(',')[1], mimeType: file.type }
+                });
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleAI(action) {
+            const input = document.getElementById('topicInput').value;
+            const file = document.getElementById('fileInput').files[0];
+            const outputBox = document.getElementById('aiOutput');
+            const container = document.getElementById('resultContainer');
+            const loader = document.getElementById('loader');
+
+            if (!input && !file) {
+                alert("Please enter a topic or upload a file first!");
+                return;
+            }
+
+            container.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            outputBox.textContent = "";
+
+            let prompt = "";
+            if (action === 'plan') prompt = `Create a logical study plan for: ${input}. Focus on JEE Advanced depth.`;
+            if (action === 'summary') prompt = `Summarize the key points of this topic for Class 3-12 students: ${input}`;
+            if (action === 'mistakes') prompt = `List conceptual errors students make when studying: ${input}`;
+
+            let parts = [{ text: prompt }];
+            if (file) {
+                const filePart = await fileToData(file);
+                parts.push(filePart);
+            }
+
+            try {
+                const res = await fetch(URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts }] })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error.message || "Request failed");
+                
+                outputBox.textContent = data.candidates[0].content.parts[0].text;
+            } catch (err) {
+                outputBox.textContent = "Error: " + err.message;
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
+
